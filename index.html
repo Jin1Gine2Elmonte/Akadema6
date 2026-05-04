@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الامتحان المدمج (الأنبار - كربلاء)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Tajawal:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cairo', 'Tajawal', sans-serif;
+            background-color: #f0fdfa; /* لون فيروزي فاتح جداً */
+        }
+        .exam-paper {
+            background-color: #ffffff;
+            background-image: repeating-linear-gradient(transparent, transparent 31px, #ccfbf1 31px, #ccfbf1 32px);
+            background-size: 100% 32px;
+        }
+        @media print {
+            body { background-color: white; }
+            .no-print { display: none !important; }
+            .print-break { page-break-before: always; }
+            .exam-container { box-shadow: none !important; border: 3px solid #115e59 !important; background-image: none !important; }
+        }
+        .question-number {
+            color: #0f766e;
+            font-weight: 900;
+        }
+        .modal-bg {
+            background-color: rgba(13, 148, 136, 0.85);
+            backdrop-filter: blur(6px);
+        }
+        .underline-mistake {
+            text-decoration: underline;
+            text-decoration-color: #e11d48;
+            text-decoration-thickness: 3px;
+            font-weight: bold;
+            color: #be123c;
+        }
+    </style>
+</head>
+<body class="py-10 px-4 text-gray-900">
+
+    <!-- شريط التحكم -->
+    <div class="max-w-4xl mx-auto mb-6 flex flex-wrap gap-4 justify-between items-center no-print">
+        <button onclick="window.print()" class="bg-teal-800 hover:bg-teal-900 text-white font-bold py-2 px-6 rounded-lg shadow-lg transition duration-300 flex items-center">
+            <svg class="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+            طباعة الأسئلة
+        </button>
+        <button onclick="openAuthModal()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-6 rounded-lg shadow-lg transition duration-300 flex items-center">
+            <svg class="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+            الخزانة السرية (1122)
+        </button>
+    </div>
+
+    <!-- النافذة المنبثقة للرمز السري -->
+    <div id="authModal" class="fixed inset-0 modal-bg flex items-center justify-center z-50 hidden no-print">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl max-w-sm w-full text-center border-t-4 border-amber-500 transform transition-all">
+            <div class="mb-4 text-amber-600">
+                <svg class="w-16 h-16 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+            </div>
+            <h3 class="text-2xl font-bold text-gray-800 mb-2 font-['Tajawal']">صلاحية المصحح</h3>
+            <p class="text-gray-500 mb-6 text-sm">يرجى إدخال الرمز السري لعرض مفتاح الأجوبة.</p>
+            
+            <input type="password" id="secretCodeInput" class="w-full text-center text-2xl tracking-[0.5em] border-2 border-gray-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 rounded-lg p-3 mb-4 outline-none transition" placeholder="••••" maxlength="4">
+            
+            <p id="errorMsg" class="text-red-500 text-sm font-bold mb-4 hidden">الرمز غير صحيح، حاول مجدداً.</p>
+            
+            <div class="flex gap-3">
+                <button onclick="closeAuthModal()" class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 rounded-lg transition">إلغاء</button>
+                <button onclick="verifyCode()" class="flex-1 bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 rounded-lg transition">تأكيد</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ورقة الامتحان -->
+    <div class="exam-container max-w-4xl mx-auto border-4 border-teal-900 p-8 shadow-2xl relative exam-paper rounded-xl">
+        
+        <!-- الترويسة -->
+        <div class="flex flex-col md:flex-row justify-between items-center border-b-[3px] border-teal-900 pb-4 mb-8 text-center md:text-right">
+            <div class="mb-4 md:mb-0 w-full md:w-1/3 leading-relaxed font-bold text-teal-950">
+                جمهورية العراق<br>
+                وزارة التربية<br>
+                اللجنة الدائمة للامتحانات
+            </div>
+            <div class="mb-4 md:mb-0 w-full md:w-1/3 text-center">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Emblem_of_Iraq.svg/100px-Emblem_of_Iraq.svg.png" alt="شعار الجمهورية" class="h-16 mx-auto mb-2 grayscale opacity-90">
+                <h1 class="font-black text-2xl md:text-3xl text-teal-800 tracking-wide">الامتحان الهجين (المدمج)</h1>
+                <h2 class="font-bold text-lg text-teal-700 mt-1">مادة الاجتماعيات - السادس الابتدائي</h2>
+            </div>
+            <div class="w-full md:w-1/3 md:text-left leading-relaxed font-bold text-teal-950">
+                الموضوع: (الأنبار، واسط، بابل، كربلاء)<br>
+                الوقت المخصص: ساعتان<br>
+                الدرجة الكلية: (100 درجة)
+            </div>
+        </div>
+
+        <div class="text-center font-bold text-lg bg-teal-50 py-3 border border-teal-400 rounded mb-8 shadow-sm text-teal-900">
+            تنبيه للبطلة: تم تغيير نمط الأسئلة لتحدي ذكائك وتركيزك! اقرئي المطلوب بدقة.
+        </div>
+
+        <!-- الأسئلة -->
+        <div class="space-y-8 text-lg font-medium text-slate-900">
+            
+            <!-- السؤال الأول (النمط الحديث: صحح الخطأ) -->
+            <div class="relative bg-white/80 p-4 rounded-lg border border-teal-200">
+                <div class="flex justify-between items-start mb-4">
+                    <h3 class="font-bold text-xl flex items-center"><span class="question-number text-2xl ml-2">س1/</span> صحح الكلمات التي <span class="underline-mistake mx-1">تحتها خط</span> في الجمل الآتية (لخمسٍ فقط):</h3>
+                    <span class="text-sm font-bold text-teal-800 border border-teal-300 px-3 py-1 rounded bg-white">(20 درجة)</span>
+                </div>
+                <ol class="list-decimal list-inside space-y-4 pr-4 font-semibold text-teal-950">
+                    <li>بنى القائد <span class="underline-mistake">صلاح الدين الأيوبي</span> مدينة واسط عام 78 هـ.</li>
+                    <li>تعد محافظة <span class="underline-mistake">بابل</span> أكبر محافظات العراق من حيث المساحة.</li>
+                    <li>تقع سدة الكوت التي تعد من أهم مشاريع السيطرة والخزن على نهر <span class="underline-mistake">الفرات</span>.</li>
+                    <li>تعتمد محافظة كربلاء المقدسة في إرواء أراضيها على نهر الفرات والمياه <span class="underline-mistake">السطحية</span>.</li>
+                    <li>تضم مدينة بابل الأثرية آثاراً عظيمة مثل <span class="underline-mistake">المدرسة المستنصرية</span> وبوابة عشتار.</li>
+                    <li>يتميز مناخ محافظة الأنبار بكونه جزءاً من المناخ <span class="underline-mistake">البحر المتوسط</span>.</li>
+                </ol>
+            </div>
+
+            <!-- السؤال الثاني (النمط الكلاسيكي: التعاريف) -->
+            <div class="relative bg-white/80 p-4 rounded-lg border border-teal-200">
+                <div class="flex justify-between items-start mb-4">
+                    <h3 class="font-bold text-xl flex items-center"><span class="question-number text-2xl ml-2">س2/</span> عّرف <span class="text-red-600 underline mx-1">خمسة</span> مما يأتي:</h3>
+                    <span class="text-sm font-bold text-teal-800 border border-teal-300 px-3 py-1 rounded bg-white">(20 درجة)</span>
+                </div>
+                <div class="pr-8 grid grid-cols-2 md:grid-cols-3 gap-5 font-bold text-teal-900">
+                    <p>1- مدينة هيت</p>
+                    <p>2- سدة الهندية</p>
+                    <p>3- شثاثة (عين التمر)</p>
+                    <p>4- حصن الأخيضر</p>
+                    <p>5- مدينة كيش</p>
+                    <p>6- نهر الغراف</p>
+                </div>
+            </div>
+
+            <!-- السؤال الثالث (النمط الحديث: اختر الإجابة + مَن أكون) -->
+            <div class="relative bg-white/80 p-4 rounded-lg border border-teal-200">
+                <div class="flex justify-between items-start mb-4">
+                    <h3 class="font-bold text-xl flex items-center"><span class="question-number text-2xl ml-2">س3/</span> أجب عن الفرعين الآتيين:</h3>
+                    <span class="text-sm font-bold text-teal-800 border border-teal-300 px-3 py-1 rounded bg-white">(20 درجة)</span>
+                </div>
+                <div class="pr-8 space-y-6">
+                    <div>
+                        <p class="font-bold mb-3 text-teal-900 border-r-4 border-teal-600 pr-2">فرع (أ): اختر الإجابة الصحيحة من بين الأقواس: <span class="text-sm font-normal text-gray-600">(10 درجات)</span></p>
+                        <ol class="list-decimal list-inside space-y-3 font-semibold text-gray-800">
+                            <li>تقع بحيرة الرزازة بين محافظتي كربلاء المقدسة ومحافظة ( واسط - الأنبار - بابل ).</li>
+                            <li>تفرع نهر دجلة عند سدة الكوت إلى فرعين هما نهر الدجيلة ونهر ( الغراف - الخابور - العظيم ).</li>
+                            <li>سميت الأنبار قديماً بلواء ( الكوت - الحلة - الدليم ) نسبة إلى العشائر التي تقطنها.</li>
+                        </ol>
+                    </div>
+                    <div>
+                        <p class="font-bold mb-3 text-teal-900 border-r-4 border-teal-600 pr-2">فرع (ب): القادة والتاريخ (مَن أكون؟): <span class="text-sm font-normal text-gray-600">(10 درجات)</span></p>
+                        <p class="mb-2 font-bold text-red-700">اقرأ العبارة واذكر اسم القائد أو الملك المقصود:</p>
+                        <ol class="list-decimal list-inside space-y-3 font-semibold text-gray-800">
+                            <li>"أنا والي عثماني، قمت ببناء مدينة الرمادي الحديثة، وطورت مدينة كربلاء." ( ........................ )</li>
+                            <li>"أنا ملك بابلي عظيم، قمت بتأسيس مدينة الأنبار التاريخية القديمة." ( ........................ )</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+
+            <!-- السؤال الرابع (النمط الكلاسيكي: الخريطة + التعاليل) -->
+            <div class="relative bg-white/80 p-4 rounded-lg border border-teal-200">
+                <div class="flex justify-between items-start mb-4">
+                    <h3 class="font-bold text-xl flex items-center"><span class="question-number text-2xl ml-2">س4/</span> أجب عن فرعين فقط:</h3>
+                    <span class="text-sm font-bold text-teal-800 border border-teal-300 px-3 py-1 rounded bg-white">(20 درجة)</span>
+                </div>
+                <div class="pr-8 space-y-6">
+                    <div>
+                        <p class="font-bold mb-2 text-teal-900 border-r-4 border-teal-600 pr-2">فرع (أ) - الخريطة: <span class="text-sm font-normal text-gray-600">(10 درجات)</span></p>
+                        <div class="bg-teal-50 p-4 rounded border border-teal-200 font-semibold text-gray-800">
+                            ارسم خريطة العراق موضحاً عليها: (نهر دجلة، نهر الفرات، محافظة الأنبار، محافظة واسط).
+                        </div>
+                    </div>
+                    <div>
+                        <p class="font-bold mb-2 text-teal-900 border-r-4 border-teal-600 pr-2">فرع (ب) - التعاليل: <span class="text-sm font-normal text-gray-600">(10 درجات)</span></p>
+                        <p class="pr-4 font-semibold text-gray-800 mb-2">علل اثنين مما يأتي:</p>
+                        <ol class="list-decimal list-inside space-y-2 pr-4 font-semibold text-gray-800">
+                            <li>تسمية محافظة واسط بهذا الاسم.</li>
+                            <li>أهمية سدة الكوت في محافظة واسط.</li>
+                            <li>اقتصار مصادر المياه في كربلاء المقدسة على نهر الفرات والمياه الجوفية.</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+
+            <!-- السؤال الخامس (النمط المدمج: التنسيب + الشرح المقالي) -->
+            <div class="relative bg-white/80 p-4 rounded-lg border border-teal-200">
+                <div class="flex justify-between items-start mb-4">
+                    <h3 class="font-bold text-xl flex items-center"><span class="question-number text-2xl ml-2">س5/</span> أجب عن الفرعين الآتيين:</h3>
+                    <span class="text-sm font-bold text-teal-800 border border-teal-300 px-3 py-1 rounded bg-white">(20 درجة)</span>
+                </div>
+                <div class="pr-8 space-y-6">
+                    <div>
+                        <p class="font-bold mb-3 text-teal-900 border-r-4 border-teal-600 pr-2">فرع (أ): التنسيب <span class="text-sm font-normal text-gray-600">(10 درجات)</span></p>
+                        <p class="font-semibold text-gray-800 mb-2">انسب المعالم والمشاريع الآتية إلى محافظتها الصحيحة:</p>
+                        <div class="bg-amber-50 p-4 rounded border border-amber-200 text-center font-bold text-amber-900 text-xl tracking-wide">
+                            ( تل النجمي ، سد حديثة ، زقورة بورسيبا ، بحيرة الحبانية )
+                        </div>
+                    </div>
+                    <div>
+                        <p class="font-bold mb-3 text-teal-900 border-r-4 border-teal-600 pr-2">فرع (ب): الشرح التاريخي <span class="text-sm font-normal text-gray-600">(10 درجات)</span></p>
+                        <div class="bg-teal-50 p-4 rounded border border-teal-200 leading-relaxed font-semibold text-gray-800">
+                            تحدث بإيجاز عن الأهمية التاريخية والدينية لمدينة (كربلاء المقدسة)، واذكر أهم معالمها الدينية الشاخصة.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="mt-14 text-center text-sm text-teal-800 font-bold border-t-2 border-teal-200 pt-6">
+            "النجاح يُصنع بالتركيز والمرونة.. تأكدي من مراجعة إجاباتك قبل التسليم!"
+        </div>
+    </div>
+
+    <!-- قسم الأجوبة النموذجية (مخفي) -->
+    <div id="answers" class="hidden max-w-4xl mx-auto mt-10 bg-white border-t-8 border-amber-600 p-8 shadow-xl rounded-xl print-break mb-10">
+        <div class="flex justify-between items-center border-b-2 border-amber-100 pb-5 mb-8">
+            <h2 class="font-black text-3xl text-amber-800">مفتاح التصحيح السري (الامتحان الهجين)</h2>
+            <button onclick="hideAnswers()" class="text-gray-500 hover:text-red-500 transition no-print" title="إغلاق الأجوبة">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+
+        <div class="space-y-8 text-slate-800">
+            <!-- جواب س1 -->
+            <div class="bg-slate-50 p-5 rounded-lg border border-slate-200">
+                <h4 class="font-bold text-xl text-amber-800 mb-4 border-r-4 border-amber-500 pr-3">جواب السؤال الأول (20 درجة - 4 لكل نقطة):</h4>
+                <ol class="list-decimal list-inside space-y-2 pr-4 font-bold text-black text-lg">
+                    <li>الحجاج بن يوسف الثقفي <span class="text-sm font-normal text-gray-500">(بدل صلاح الدين الأيوبي)</span></li>
+                    <li>الأنبار <span class="text-sm font-normal text-gray-500">(بدل بابل)</span></li>
+                    <li>دجلة <span class="text-sm font-normal text-gray-500">(بدل الفرات)</span></li>
+                    <li>الجوفية <span class="text-sm font-normal text-gray-500">(بدل السطحية)</span></li>
+                    <li>الجنائن المعلقة / أسد بابل <span class="text-sm font-normal text-gray-500">(بدل المدرسة المستنصرية)</span></li>
+                    <li>الصحراوي الحار <span class="text-sm font-normal text-gray-500">(بدل البحر المتوسط)</span></li>
+                </ol>
+            </div>
+
+            <!-- جواب س2 -->
+            <div class="bg-slate-50 p-5 rounded-lg border border-slate-200">
+                <h4 class="font-bold text-xl text-amber-800 mb-4 border-r-4 border-amber-500 pr-3">جواب السؤال الثاني (20 درجة - 4 لكل تعريف):</h4>
+                <ul class="list-disc list-inside space-y-3 pr-4 font-medium">
+                    <li><span class="font-bold text-black">مدينة هيت:</span> من المدن التاريخية في محافظة الأنبار، واشتهرت قديماً بكونها مصدراً مهماً لمادة القير.</li>
+                    <li><span class="font-bold text-black">سدة الهندية:</span> من أهم مشاريع السيطرة والخزن في محافظة بابل، تقع على نهر الفرات وتتحكم بتوزيع المياه.</li>
+                    <li><span class="font-bold text-black">شثاثة (عين التمر):</span> من أهم مصادر المياه الجوفية (العيون والينابيع) التي تعتمد عليها محافظة كربلاء في أقسامها الغربية.</li>
+                    <li><span class="font-bold text-black">حصن الأخيضر:</span> من المعالم التاريخية المهمة واسعة الأرجاء، يقع في البادية جنوب غرب محافظة كربلاء.</li>
+                    <li><span class="font-bold text-black">مدينة كيش:</span> (تل الأحيمر) من المدن التاريخية في محافظة بابل، عاش فيها الملك الأكدي سرجون الأول.</li>
+                    <li><span class="font-bold text-black">نهر الغراف:</span> هو أحد فرعي نهر دجلة (عند سدة الكوت) في واسط، ويعد الشريان الحيوي للأنشطة الزراعية فيها.</li>
+                </ul>
+            </div>
+
+            <!-- جواب س3 -->
+            <div class="bg-slate-50 p-5 rounded-lg border border-slate-200">
+                <h4 class="font-bold text-xl text-amber-800 mb-4 border-r-4 border-amber-500 pr-3">جواب السؤال الثالث (20 درجة):</h4>
+                <div class="mb-4">
+                    <p class="font-bold text-lg text-amber-900 mb-2">فرع (أ) - الاختيارات (10 درجات):</p>
+                    <ol class="list-decimal list-inside space-y-2 pr-4 font-bold text-black text-lg">
+                        <li>الأنبار</li>
+                        <li>الغراف</li>
+                        <li>الدليم</li>
+                    </ol>
+                </div>
+                <div class="border-t border-slate-200 pt-4">
+                    <p class="font-bold text-lg text-amber-900 mb-2">فرع (ب) - القادة والتاريخ (10 درجات):</p>
+                    <ol class="list-decimal list-inside space-y-2 pr-4 font-bold text-black text-lg">
+                        <li>الوالي مدحت باشا.</li>
+                        <li>الملك نبوخذ نصر.</li>
+                    </ol>
+                </div>
+            </div>
+
+            <!-- جواب س4 -->
+            <div class="bg-slate-50 p-5 rounded-lg border border-slate-200">
+                <h4 class="font-bold text-xl text-amber-800 mb-4 border-r-4 border-amber-500 pr-3">جواب السؤال الرابع (20 درجة):</h4>
+                <div class="space-y-6">
+                    <div>
+                        <p class="font-bold text-lg text-amber-900 mb-2">فرع (أ) - الخريطة (10 درجات):</p>
+                        <p class="font-medium text-gray-800 pr-4">ترسم الخريطة مع تأشير نهري دجلة والفرات، وتحديد محافظة الأنبار (الجانب الغربي الكبير)، ومحافظة واسط (في الشرق محاذية لإيران).</p>
+                    </div>
+                    <div class="border-t border-slate-200 pt-4">
+                        <p class="font-bold text-lg text-amber-900 mb-2">فرع (ب) - التعاليل (10 درجات):</p>
+                        <ol class="list-decimal list-inside space-y-2 pr-4 font-medium text-gray-800">
+                            <li><span class="font-bold text-black">تسمية واسط:</span> نسبة لمدينة واسط التي بناها الحجاج، لأن موقعها كان وسطاً بين البصرة والكوفة.</li>
+                            <li><span class="font-bold text-black">أهمية سدة الكوت:</span> تتحكم في توزيع المياه بين محافظات واسط وميسان وذي قار، وتؤمن ري المشاريع الزراعية.</li>
+                            <li><span class="font-bold text-black">اقتصار مياه كربلاء:</span> بسبب مناخ المحافظة الصحراوي الذي يتميز بقلة أمطاره.</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+
+            <!-- جواب س5 -->
+            <div class="bg-slate-50 p-5 rounded-lg border border-slate-200">
+                <h4 class="font-bold text-xl text-amber-800 mb-4 border-r-4 border-amber-500 pr-3">جواب السؤال الخامس (20 درجة):</h4>
+                <div>
+                    <p class="font-bold text-lg text-amber-900 mb-2">فرع (أ) - التنسيب (10 درجات):</p>
+                    <ul class="space-y-2 pr-4 font-bold text-black text-lg">
+                        <li>تل النجمي <span class="text-amber-600 mx-2"><--</span> واسط</li>
+                        <li>سد حديثة <span class="text-amber-600 mx-2"><--</span> الأنبار</li>
+                        <li>زقورة بورسيبا <span class="text-amber-600 mx-2"><--</span> بابل</li>
+                        <li>بحيرة الحبانية <span class="text-amber-600 mx-2"><--</span> الأنبار</li>
+                    </ul>
+                </div>
+                <div class="border-t border-slate-200 pt-4 mt-4">
+                    <p class="font-bold text-lg text-amber-900 mb-2">فرع (ب) - كربلاء المقدسة (10 درجات):</p>
+                    <p class="pr-4 font-medium mb-2 text-gray-800"><span class="font-bold text-black">الأهمية:</span> يعود أصل التسمية إلى أصل بابلي، وهي مركز ديني إسلامي مهم جداً، أمر بتطويرها مدحت باشا.</p>
+                    <p class="pr-4 font-medium text-gray-800"><span class="font-bold text-black">أهم معالمها الدينية الشاخصة:</span><br> 1- الروضة الحسينية (تضم مرقد الإمام الحسين ع).<br> 2- الروضة العباسية (تضم مرقد الإمام العباس ع).</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- سكربت الرمز السري -->
+    <script>
+        const correctSecret = "1122"; 
+        
+        const modal = document.getElementById('authModal');
+        const input = document.getElementById('secretCodeInput');
+        const errorMsg = document.getElementById('errorMsg');
+        const answersDiv = document.getElementById('answers');
+
+        function openAuthModal() {
+            if (answersDiv.classList.contains('hidden')) {
+                modal.classList.remove('hidden');
+                input.value = '';
+                errorMsg.classList.add('hidden');
+                input.focus();
+            } else {
+                hideAnswers(); 
+            }
+        }
+
+        function closeAuthModal() {
+            modal.classList.add('hidden');
+        }
+
+        function verifyCode() {
+            if (input.value === correctSecret) {
+                closeAuthModal();
+                answersDiv.classList.remove('hidden');
+                setTimeout(() => {
+                    answersDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 100);
+            } else {
+                errorMsg.classList.remove('hidden');
+                input.value = ''; 
+                input.focus();
+            }
+        }
+
+        function hideAnswers() {
+            answersDiv.classList.add('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' }); 
+        }
+
+        input.addEventListener("keypress", function(event) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                verifyCode();
+            }
+        });
+    </script>
+</body>
+</html>
